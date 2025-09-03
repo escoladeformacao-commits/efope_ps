@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quiz – Primeiros Socorros (SBC)</title>
+<style>
+  :root { --bg:#f7fafc; --card:#ffffff; --text:#1a202c; --muted:#4a5568; --ok:#16a34a; --err:#dc2626; --pri:#2563eb; --border:#e5e7eb; }
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:16px;}
+  .container{max-width:900px;margin:0 auto;}
+  .card{background:var(--card);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.08);padding:20px;margin-bottom:16px;}
+  h1{font-size:1.5rem;margin:0 0 8px}
+  h2{margin:0 0 12px}
+  .muted{color:var(--muted);font-size:.95rem}
+
+  .header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .logos{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo-single{
+    height:110px;      /* aumente/diminua como quiser */
+    max-width:100%;
+    object-fit:contain;
+  }
+  @media (max-width:480px){
+    .logo-single{ height:90px; }
+  }
+
+  .progress-wrap{margin:8px 0 0}
+  .progress-label{font-weight:700;margin-bottom:8px}
+  .progress-bar{
+    position:relative;height:18px;background:#eef2ff;border-radius:999px;overflow:visible;border:1px solid #dbeafe;
+  }
+  .progress-fill{
+    position:absolute;left:0;top:0;bottom:0;width:0%;
+    background:linear-gradient(90deg,#60a5fa,#2563eb);border-radius:inherit;transition:width .25s ease;
+  }
+  .ambulance{
+    position:absolute;top:-44px;transform:translateX(-50%);font-size:64px;z-index:2;transition:left .25s ease;
+  }
+
+  label{display:block;font-weight:600;margin:12px 0 6px}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:1rem}
+
+  .grid{display:grid;gap:12px}
+  @media(min-width:768px){.grid-cols-2{grid-template-columns:1fr 1fr}}
+
+  .btn{display:inline-block;background:var(--pri);color:#fff;border:none;padding:12px 16px;border-radius:12px;font-weight:700;cursor:pointer}
+  .btn.secondary{background:#6b7280}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+
+  .question{border:1px solid var(--border);border-radius:12px;padding:14px;margin:12px 0}
+  .q-title{font-weight:700;margin-bottom:8px}
+  .options{display:grid;gap:10px}
+  .option{
+    border:1px solid var(--border);border-radius:12px;padding:14px;font-size:1.02rem;cursor:pointer;user-select:none;
+    transition:box-shadow .15s,border-color .15s,background .15s
+  }
+  .option:hover{box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  .option.selected{border-color:#2563eb;background:#eff6ff}
+  .option input{display:none}
+
+  .nav{display:flex;justify-content:space-between;gap:12px;margin-top:12px}
+  .footer{font-size:.9rem;color:var(--muted);margin-top:8px}
+  .error{color:var(--err);font-weight:700}
+  .success{color:var(--ok);font-weight:700}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Cabeçalho -->
+  <div class="card header">
+    <div>
+      <h1>Quiz – Primeiros Socorros (Programa Saberes – SBC)</h1>
+      <p class="muted">Responda 5 perguntas aleatórias. Suas respostas serão registradas para validação da presença.</p>
+    </div>
+    <div class="logos">
+      <!-- Logo do Drive (garanta “Qualquer pessoa com o link – Visualizador”) -->
+      <img class="logo-single"
+           src="https://drive.google.com/thumbnail?id=1znLJqeBVK0T1ZvjDEeYwQwVZuZ3Eqy5i&sz=w3000"
+           alt="Prefeitura + Secretarias" />
+    </div>
+  </div>
+
+  <!-- Progresso -->
+  <div class="card">
+    <div class="progress-label" id="progressText">Pergunta 1 de 5</div>
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+      <div class="ambulance" id="ambulance" aria-hidden="true">🚑</div>
+    </div>
+    <div class="progress-wrap muted">A ambulância avança conforme você responde.</div>
+  </div>
+
+  <!-- Identificação -->
+  <div class="card">
+    <h2>Identificação</h2>
+    <div class="grid grid-cols-2">
+      <div>
+        <label for="nome">Nome completo*</label>
+        <input id="nome" type="text" placeholder="Digite seu nome completo" required />
+      </div>
+      <div>
+        <label for="cargo">Cargo*</label>
+        <input id="cargo" type="text" placeholder="Ex.: Professor, ATE, Gestor..." required />
+      </div>
+      <div>
+        <label for="mat1">Matrícula 1*</label>
+        <input id="mat1" type="text" placeholder="Obrigatória" required />
+      </div>
+      <div>
+        <label for="mat2">Matrícula 2 (se houver)</label>
+        <input id="mat2" type="text" placeholder="Opcional" />
+      </div>
+      <div class="grid-col-span-2">
+        <label for="unidadeSelect">Unidade Escolar*</label>
+        <select id="unidadeSelect" required>
+          <option value="">Carregando lista de escolas...</option>
+        </select>
+        <div id="unidadeErr" class="muted" style="margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz -->
+  <div class="card" id="quizCard">
+    <h2>Perguntas</h2>
+    <div id="questionBox"></div>
+    <div class="nav">
+      <button class="btn secondary" id="prevBtn">Voltar</button>
+      <button class="btn" id="nextBtn">Próxima</button>
+      <button class="btn" id="submitBtn" style="display:none;">Enviar respostas</button>
+    </div>
+    <div id="feedback" class="footer"></div>
+  </div>
+
+  <div class="card">
+    <div class="footer">Em caso de dúvidas, contate a equipe da EFOP/Secretaria de Educação de São Bernardo do Campo.</div>
+  </div>
+</div>
+
+<script>
+/** URL do coletor (seu Apps Script /exec) — já está com a sua */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxaqB_F7iaooU9CDPhP9bzB_F44T7y9Fdk0kTONcRkZMWD8XHm50ebiRK5uoFBUUWoR/exec';
+
+/** Banco de questões (20) */
+const QUESTION_BANK = [
+  {id:'Q1', enunciado:'A formação em primeiros socorros na rede está vinculada principalmente a qual legislação citada no vídeo?', alternativas:['Lei Federal nº 10.639/2003','Lei Federal nº 13.722/2018 (Lei Lucas)','Lei Federal nº 8.069/1990 (ECA)'], correta:1},
+  {id:'Q2', enunciado:'Em caso de engasgo parcial (a pessoa está tossindo e falando), a conduta imediata correta é:', alternativas:['Bater forte nas costas para acelerar a saída do corpo estranho','Levantar os braços da vítima','Incentivar a pessoa a continuar tossindo'], correta:2},
+  {id:'Q3', enunciado:'Para desengasgo de lactentes (bebês), a sequência demonstrada foi:', alternativas:['5 compressões abdominais, virar e 5 tapotagens nas costas','5 tapotagens nas costas, virar e 5 compressões no tórax/abdome do bebê','3 tapotagens nas costas, checar pulso e 3 compressões torácicas'], correta:1},
+  {id:'Q4', enunciado:'Na manobra de Heimlich para adultos, o posicionamento correto das mãos é:', alternativas:['Uma mão aberta sobre o esterno e outra no ombro','Punho cerrado acima do umbigo, outra mão apoiando, golpe em “J” para dentro e para cima','Duas mãos entrelaçadas no centro do peito empurrando para frente'], correta:1},
+  {id:'Q5', enunciado:'Em crianças pequenas (não lactentes), a adaptação da manobra de desengasgo inclui:', alternativas:['Ajoelhar para ficar à altura da criança e ajustar a força à estrutura dela','Manter a criança deitada e realizar compressões torácicas profundas','Puxar a língua para liberar a via aérea'], correta:0},
+  {id:'Q6', enunciado:'Em casos de obesidade ou gestação, quando é difícil abraçar a vítima para a manobra abdominal, a orientação foi:', alternativas:['Deitar a pessoa e realizar compressões torácicas na região do abdome, com cabeça lateralizada','Fazer tração do pescoço para trás e soprar','Usar apenas tapotagens nas costas com força máxima'], correta:0},
+  {id:'Q7', enunciado:'Se a pessoa estiver sozinha e engasgar, a técnica sugerida foi:', alternativas:['Correr e pedir ajuda','Usar o encosto de uma cadeira firme para pressionar o abdome contra ele','Tentar beber água rapidamente'], correta:1},
+  {id:'Q8', enunciado:'Em queda com batida na cabeça e aparente bem-estar, uma medida destacada foi:', alternativas:['Permitir que a criança durma para “se acalmar”','Aplicar gelo e comunicar a família por escrito, observando sinais neurológicos','Massagear a região da batida para reduzir o galo'], correta:1},
+  {id:'Q9', enunciado:'Entre os sinais de alerta neurológico após trauma craniano citados, está:', alternativas:['Pupilas iguais e reativas','Fala clara e sem alterações','Anisocoria (uma pupila maior que a outra) e fala arrastada'], correta:2},
+  {id:'Q10', enunciado:'Em suspeita de fratura, a conduta correta de imobilização é:', alternativas:['Alinhar o osso quebrado antes de imobilizar','Imobilizar como está, incluindo a articulação acima e abaixo da fratura','Aplicar calor na região e aguardar'], correta:1},
+  {id:'Q11', enunciado:'Em fraturas expostas, além do curativo compressivo para conter sangramento, recomenda-se:', alternativas:['Lavar com álcool para desinfecção imediata','Retirar fragmentos ósseos visíveis','Encaminhar para serviço de saúde (UPA) sem tentar alinhar o membro'], correta:2},
+  {id:'Q12', enunciado:'Situação típica em que NÃO se deve movimentar a vítima até a chegada do socorro:', alternativas:['Queda de altura com suspeita de lesão cervical','Escoriação superficial de joelho','Torção leve de tornozelo'], correta:0},
+  {id:'Q13', enunciado:'Para epistaxe (sangramento nasal), a orientação correta é:', alternativas:['Inclinar a cabeça para trás','Manter a cabeça na posição neutra, fazer estancamento (gaze/papel) e aguardar coagular','Assoar com força para expulsar coágulos'], correta:1},
+  {id:'Q14', enunciado:'Em cortes/escoriações superficiais, o procedimento indicado na escola é:', alternativas:['Lavar com água e sabão, preferir deixar descoberto para formar casquinha','Cobrir com curativo muito apertado para “fechar”','Aplicar álcool para desinfetar profundamente'], correta:0},
+  {id:'Q15', enunciado:'Durante uma crise convulsiva, é CORRETO:', alternativas:['Tentar segurar braços e pernas para impedir movimentos','Colocar os dedos na boca para evitar “engolir a língua”','Afastar objetos perigosos ao redor e proteger a cabeça sem contê-la com força'], correta:2},
+  {id:'Q16', enunciado:'Após a crise convulsiva, a posição de conforto recomendada foi:', alternativas:['Decúbito dorsal com pernas elevadas','Decúbito lateral esquerdo (posição lateral de segurança), braço servindo de apoio à cabeça','Sentado com cabeça entre os joelhos'], correta:1},
+  {id:'Q17', enunciado:'Sobre febre no ambiente escolar, a medida possível indicada foi:', alternativas:['Administrar antitérmico disponível na escola','Banho morno e acionar os responsáveis/serviço de saúde','Banho gelado para queda rápida da temperatura'], correta:1},
+  {id:'Q18', enunciado:'Em alergias e risco de anafilaxia no contexto escolar, destacou-se a importância de:', alternativas:['Registrar e manter atualizados dados de alergias de alunos e funcionários','Evitar qualquer contato com a família','Aguardar melhora espontânea antes de acionar o SAMU'], correta:0},
+  {id:'Q19', enunciado:'Sobre a responsabilidade/acionamento de ajuda, segundo o vídeo:', alternativas:['Ligar ao SAMU (192) já caracteriza omissão de socorro','Acionar SAMU (192) e/ou GCM (153) ajuda a afastar omissão de socorro e mobiliza apoio adequado','Apenas conduzir com carro particular é o mais indicado'], correta:1},
+  {id:'Q20', enunciado:'Quanto ao SAMU, triagem e tipos de ambulância, é correto afirmar:', alternativas:['A classificação de risco usa o Protocolo de Manchester e existem SBV (básico) e SAV (avançado)','O SAMU só atende traumas e quedas','O bombeiro é sempre prioritário em qualquer ocorrência clínica'], correta:0},
+];
+
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+function pickRandom(array, n){const copy=[...array];shuffle(copy);return copy.slice(0,n)}
+
+let selectedQuestions = [];
+let userSelections = [null,null,null,null,null];
+let current = 0;
+
+function buildQuestions(){
+  selectedQuestions = pickRandom(QUESTION_BANK, 5).map(q => {
+    const opts = q.alternativas.map((txt, idx) => ({txt, idx}));
+    shuffle(opts);
+    const newCorrectIndex = opts.findIndex(o => o.idx === q.correta);
+    return { id:q.id, enunciado:q.enunciado, alternativas: opts.map(o => o.txt), correta: newCorrectIndex };
+  });
+}
+
+function renderCurrent(){
+  const box = document.getElementById('questionBox');
+  const q = selectedQuestions[current];
+  box.innerHTML = `
+    <div class="question">
+      <div class="q-title"><span class="muted">Q${current+1}/5</span> — ${q.enunciado}</div>
+      <div class="options">
+        ${q.alternativas.map((opt, oi) => `
+          <div class="option ${userSelections[current]===oi?'selected':''}" data-idx="${oi}" role="button" tabindex="0" aria-pressed="${userSelections[current]===oi}">
+            <input type="radio" name="q_${current}" value="${oi}" ${userSelections[current]===oi?'checked':''} />
+            ${opt}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  box.querySelectorAll('.option').forEach(el=>{
+    el.addEventListener('click', ()=>selectOption(parseInt(el.dataset.idx,10)));
+    el.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); selectOption(parseInt(el.dataset.idx,10)); }});
+  });
+  document.getElementById('prevBtn').disabled = (current===0);
+  document.getElementById('nextBtn').style.display = (current<4)?'inline-block':'none';
+  document.getElementById('submitBtn').style.display = (current===4)?'inline-block':'none';
+  updateProgress();
+}
+
+function selectOption(oi){
+  userSelections[current] = oi;
+  document.querySelectorAll('.option').forEach(el=>{
+    el.classList.toggle('selected', parseInt(el.dataset.idx,10)===oi);
+    el.setAttribute('aria-pressed', el.classList.contains('selected'));
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  const answered = userSelections.filter(v=>v!==null).length;
+  const pct = Math.round((answered/5)*100);
+  document.getElementById('progressText').textContent = `Pergunta ${current+1} de 5`;
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('ambulance').style.left = `calc(${pct}% )`;
+}
+
+function goNext(){
+  const fb = document.getElementById('feedback'); fb.textContent = '';
+  if(userSelections[current]===null){ fb.innerHTML = '<span class="error">Escolha uma alternativa para continuar.</span>'; return; }
+  if(current<4){ current++; renderCurrent(); }
+}
+
+function goPrev(){
+  const fb = document.getElementById('feedback'); fb.textContent = '';
+  if(current>0){ current--; renderCurrent(); }
+}
+
+async function submitQuiz(){
+  const feedback = document.getElementById('feedback'); feedback.textContent = '';
+
+  const nome = document.getElementById('nome').value.trim();
+  const cargo = document.getElementById('cargo').value.trim();
+  const mat1  = document.getElementById('mat1').value.trim();
+  const mat2  = document.getElementById('mat2').value.trim();
+  const unidadeSel = document.getElementById('unidadeSelect').value.trim();
+
+  if(!nome || !cargo || !mat1 || !unidadeSel){
+    feedback.innerHTML = '<span class="error">Preencha os campos obrigatórios de identificação.</span>'; return;
+  }
+  if(userSelections.some(v=>v===null)){
+    feedback.innerHTML = '<span class="error">Responda todas as perguntas.</span>'; return;
+  }
+
+  const respostas = []; let score = 0;
+  for(let i=0;i<selectedQuestions.length;i++){
+    const q = selectedQuestions[i], marcadaIndex = userSelections[i], corretaIndex = q.correta;
+    const marcadaTxt = q.alternativas[marcadaIndex], corretaTxt = q.alternativas[corretaIndex];
+    const acertou = (marcadaIndex === corretaIndex); if(acertou) score++;
+    respostas.push({ id:q.id, enunciado:q.enunciado, marcada:marcadaTxt, correta:corretaTxt, acertou });
+  }
+
+  const payload = { nome, cargo, matricula1: mat1, matricula2: mat2, unidade: unidadeSel, score, respostas };
+
+  const btn = document.getElementById('submitBtn'); btn.disabled = true; btn.textContent = 'Enviando...';
+
+  try {
+    /* Envio como "simple request" para evitar CORS: */
+    await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      mode: 'no-cors',
+      cache: 'no-store'
+    });
+    /* No modo no-cors não dá para ler a resposta; se não quebrou, consideramos sucesso */
+    feedback.innerHTML = `<span class="success">Respostas enviadas! Seu score: ${score}/5.</span>`;
+    document.querySelectorAll('.option').forEach(i=>i.style.pointerEvents='none');
+    document.getElementById('nextBtn').style.display='none';
+    document.getElementById('prevBtn').style.display='none';
+    btn.style.display='none';
+    updateProgress();
+  } catch (err) {
+    feedback.innerHTML = `<span class="error">Falha de rede: ${err && err.message ? err.message : 'tente novamente.'}</span>`;
+    btn.disabled = false; btn.textContent = 'Enviar respostas';
+  }
+}
+
+/* Carrega lista de escolas (tenta GET; se falhar por CORS, cai no fallback) */
+async function loadUnidades(){
+  const sel = document.getElementById('unidadeSelect');
+  const err = document.getElementById('unidadeErr');
+  sel.innerHTML = `<option value="">Carregando...</option>`;
+  try {
+    const res = await fetch(API_URL + '?route=schools', { method:'GET', mode:'cors', cache:'no-store' });
+    const list = await res.json();
+    if(Array.isArray(list) && list.length){
+      sel.innerHTML = `<option value="">Selecione...</option>` + list.map(n=>`<option value="${n}">${n}</option>`).join('');
+      err.textContent = '';
+    } else {
+      sel.innerHTML = `<option value="">(Nenhuma escola encontrada)</option>`;
+      err.textContent = 'Verifique a aba "Escolas" na planilha (coluna A).';
+    }
+  } catch {
+    /* Fallback: transforma em campo de texto (funciona 100% sem CORS) */
+    const parent = sel.parentElement; sel.remove();
+    const input = document.createElement('input');
+    input.id = 'unidadeSelect'; input.required = true; input.placeholder = 'Digite a Unidade Escolar';
+    parent.insertBefore(input, parent.querySelector('#unidadeErr'));
+    err.textContent = 'Não foi possível carregar a lista automaticamente. Digite a Unidade.';
+  }
+}
+
+/** Init */
+buildQuestions();
+renderCurrent();
+loadUnidades();
+
+document.getElementById('nextBtn').addEventListener('click', goNext);
+document.getElementById('prevBtn').addEventListener('click', goPrev);
+document.getElementById('submitBtn').addEventListener('click', submitQuiz);
+</script>
+</body>
+</html>
